@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>おみくじ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;color:#39291d;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;background:radial-gradient(ellipse at 50% 20%,#fff9e9,#efdfbf 65%,#d7bd91)}.wrap{min-height:100svh;display:flex;align-items:center;flex-direction:column;padding:30px 16px}h1{font-size:44px;letter-spacing:.3em;color:#8e2525;margin:8px 0}.sub{font-size:13px;letter-spacing:.18em;color:#866d4d;margin:0 0 9px}
+.odds{width:min(100%,520px);display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 15px;color:#866d4d;font-family:system-ui,sans-serif;font-size:11px;letter-spacing:.02em}
+.odds span{white-space:nowrap}
+.odds span:first-child{color:#a32626;font-weight:700}.stage{width:min(100%,440px);min-height:440px;display:flex;align-items:center;justify-content:center}.panel{display:none;flex-direction:column;align-items:center;text-align:center;width:100%}.panel.active{display:flex}.instruction{font-size:16px;color:#72502f;margin:20px 0}.btn{border:1px solid #76201e;border-radius:40px;background:linear-gradient(#b43b32,#81201d);color:#fff8e9;padding:15px 35px;font:inherit;font-size:17px;letter-spacing:.1em;box-shadow:0 5px #591816;cursor:pointer}.btn:active{transform:translateY(3px);box-shadow:0 2px #591816}.hex-hit{border:0;background:none;padding:12px;cursor:pointer;touch-action:manipulation}.hex{width:190px;height:230px;position:relative;filter:drop-shadow(0 14px 10px #65432245)}.body{position:absolute;inset:22px 0 0;background:linear-gradient(90deg,#632817,#a9542b 20%,#c77b40 50%,#8c3f22 82%,#5d2517);clip-path:polygon(25% 0,75% 0,100% 15%,100% 84%,75% 100%,25% 100%,0 84%,0 15%)}.body:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 17px,#4c211b38 18px 20px,transparent 21px 38px)}.body:after{content:"御神籤";position:absolute;inset:0;display:grid;place-items:center;color:#ffe2a0;font-size:28px;letter-spacing:.15em}.top{position:absolute;top:0;left:25%;width:50%;height:42px;background:linear-gradient(90deg,#692a18,#c77a3e,#71301c);clip-path:polygon(0 0,100% 0,100% 65%,50% 100%,0 65%);border-top:4px solid #e0a45e}.bottom{position:absolute;bottom:0;left:25%;width:50%;height:38px;background:linear-gradient(90deg,#5c2518,#b96b37,#5c2518);clip-path:polygon(0 35%,50% 0,100% 35%,100% 75%,50% 100%,0 75%)}.glow{animation:pulse 1.5s infinite}@keyframes pulse{50%{filter:drop-shadow(0 0 13px #d69b3e)}}.shake{animation:shake 1.7s cubic-bezier(.36,.07,.19,.97)}@keyframes shake{0%{transform:rotate(0)}12%{transform:rotate(180deg) translateY(-8px)}24%{transform:rotate(180deg) translateY(8px)}36%{transform:rotate(180deg) translateY(-9px)}48%{transform:rotate(180deg) translateY(8px)}60%{transform:rotate(180deg) translateY(-7px)}75%{transform:rotate(180deg) translateY(5px)}100%{transform:rotate(180deg)}}.paper{width:48px;height:72px;background:linear-gradient(90deg,#e7d4a9,#fff9e9 25%,#f3e4c1);border:1px solid #bda77b;box-shadow:2px 5px 8px #55391f35;border-radius:3px;position:relative;transform:rotate(7deg);cursor:pointer}.paper:before{content:"";position:absolute;inset:8px 7px;border-block:1px solid #c8b48c}.paper:after{content:"";position:absolute;left:50%;top:0;height:100%;border-left:1px dashed #d2c09a}.pop{animation:pop .75s cubic-bezier(.2,.8,.25,1)}@keyframes pop{0%{transform:translateY(-90px) scale(.3) rotate(40deg);opacity:0}65%{transform:translateY(0) scale(1.08) rotate(-8deg);opacity:1}100%{transform:rotate(7deg);opacity:1}}.result{width:min(420px,96vw);background:#fff9e9;border:1px solid #c9ad79;box-shadow:0 12px 28px #6b442b35;padding:22px 14px;position:relative;transform:scaleY(.04);opacity:0}.result.open{animation:unfold .65s ease-out forwards}@keyframes unfold{to{transform:scaleY(1);opacity:1}}.seal{font-size:13px;letter-spacing:.3em;color:#a27b43}.result h2{font-size:46px;color:#a32626;letter-spacing:.2em;margin:10px 0 18px}.result ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));direction:rtl;gap:3px;min-height:245px}.result li{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 2px;border-left:1px solid #e8dcc4;font-size:15px;writing-mode:horizontal-tb;min-width:0}.result li:last-child{border-left:0}.result li span{display:block;writing-mode:vertical-rl;background:#a52b25;color:#fff8e9;border:2px solid #d8ad70;border-radius:8px;padding:7px 5px;font-weight:bold;letter-spacing:.08em}.result li b{display:block;writing-mode:vertical-rl;color:#39291d;font-size:17px;font-weight:600;letter-spacing:.04em}.closing{font-size:12px;color:#927d5e;margin:17px 0 0}.again{margin-top:22px;border:1px solid #a98b5b;background:#fff8e9;color:#79512e;border-radius:30px;padding:11px 24px;font:inherit}
+@media(max-height:700px){.wrap{padding-top:14px}.sub{margin-bottom:5px}.odds{margin-bottom:8px}.stage{min-height:360px}.hex{transform:scale(.9)}}@media(max-width:360px){.result{padding:18px 8px}.result li{font-size:13px;gap:9px}.result li b{font-size:15px}.result li span{padding:6px 3px}.result h2{font-size:40px}}
+</style></head><body><main class="wrap"><h1>おみくじ</h1><p class="sub">今日の運勢を占いましょう</p>
+<div class="odds" aria-label="おみくじの出現確率">
+  <span>？？？ 1%</span><span>大吉 10%</span><span>中吉 29%</span><span>小吉 25%</span>
+  <span>吉 20%</span><span>末吉 10%</span><span>凶 3%</span><span>大凶 2%</span>
+</div>
+<section class="stage">
+<div class="panel active" id="p0"><div style="font-size:60px">⛩</div><p class="instruction">運勢を占ってみましょう</p><button class="btn" id="begin">おみくじを引く</button></div>
+<div class="panel" id="p1"><button class="hex-hit" id="shakeBtn"><div class="hex" id="hex"><div class="body"></div><div class="top"></div><div class="bottom"></div></div></button><p class="instruction" id="hint">容器をタップして振る</p></div>
+<div class="panel" id="p2"><div class="paper pop" id="paper" role="button" tabindex="0"></div><p class="instruction">出てきた紙をタップして開く</p></div>
+<div class="panel" id="p3"><div class="result" id="result"><div class="seal">奉納　御神籤</div><h2 id="fortuneTitle">大吉</h2><ul id="fortuneDetails"><li><span>願事</span><b>焦らず</b></li><li><span>金運</span><b>身近な機会あり</b></li><li><span>恋愛</span><b>望みが叶う</b></li><li><span>商売</span><b>無難</b></li><li><span>病気</span><b>運動を心がける</b></li></ul><p class="closing" id="fortuneClosing">日々を大切に、よい一日を。</p></div><button class="again" id="again">もう一度引く</button></div>
+</section></main>
+<script>
+const panels=[0,1,2,3].map(i=>document.getElementById('p'+i));function show(n){panels.forEach((p,i)=>p.classList.toggle('active',i===n))}
+const fortunes=[
+  {name:'ミル吉',weight:1,group:'special',fixed:[['願事','叶う'],['金運','億万長者'],['恋愛','ハーレム'],['商売','大社長'],['健康','不老不死']],closing:'奇跡のような幸運が訪れる！'},
+  {name:'大吉',weight:10,group:'A'},{name:'中吉',weight:29,group:'A'},
+  {name:'小吉',weight:25,group:'B'},{name:'吉',weight:20,group:'B'},{name:'末吉',weight:10,group:'B'},
+  {name:'凶',weight:3,group:'C'},{name:'大凶',weight:2,group:'C'}
+];
+const categories=['願事','金運','恋愛','商売','健康'];
+const goodWords=['望みあり','前向きに','焦らず','挑戦が吉','真価を発揮','好機を待つ','未来に投資','無難','人に優しく','兆しあり','後悔なく','好機来る','大事なく','信じる'];
+const badWords=['期待できず','動かず','めまぐるしい','現状維持','難儀','まずまず','勝負控える','もう一歩','失う','注意する','おとなしく','落ち着いて','熟考','うまくいかず'];
+let selectedFortune=null;
+function pick(list){return list[Math.floor(Math.random()*list.length)]}
+function drawFortune(){
+  const roll=Math.random()*100;
+  let total=0;
+  selectedFortune=fortunes.find(f=>{total+=f.weight;return roll<total;})||fortunes[fortunes.length-1];
+  if(selectedFortune.group==='special'){
+    selectedFortune.details=selectedFortune.fixed;
+    return;
+  }
+  const goodRate=selectedFortune.group==='A'?0.9:selectedFortune.group==='B'?0.5:0.1;
+  selectedFortune.details=categories.map(label=>[label,Math.random()<goodRate?pick(goodWords):pick(badWords)]);
+  selectedFortune.closing='';
+}
+let busy=false;const hex=document.getElementById('hex');
+function resetContainer(){
+  hex.classList.remove('glow','shake');
+  hex.style.transform='none';
+  void hex.offsetWidth;
+  hex.style.transform='';
+  document.getElementById('hint').textContent='容器をタップして振る';
+  busy=false;
+}
+document.getElementById('begin').onclick=()=>{resetContainer();drawFortune();show(1)};
+document.getElementById('shakeBtn').onclick=()=>{
+  if(busy)return;
+  busy=true;
+  hex.classList.remove('glow','shake');
+  hex.style.transform='rotate(0deg)';
+  void hex.offsetWidth;
+  hex.style.transform='';
+  hex.classList.add('shake');
+  document.getElementById('hint').textContent='カラカラ……';
+  setTimeout(()=>{
+    hex.classList.remove('shake');
+    hex.style.transform='';
+    show(2);
+    busy=false;
+  },1700);
+};
+function reveal(){
+  const f=selectedFortune||fortunes[1];
+  document.getElementById('fortuneTitle').textContent=f.name;
+  const details=document.getElementById('fortuneDetails');
+  details.innerHTML='';
+  (f.details||[]).forEach(([label,value])=>{const li=document.createElement('li');const span=document.createElement('span');const b=document.createElement('b');span.textContent=label;b.textContent=value;li.append(span,b);details.append(li)});
+  document.getElementById('fortuneClosing').textContent=f.closing||'今日の運勢を大切に。';
+  show(3);const r=document.getElementById('result');r.classList.remove('open');void r.offsetWidth;r.classList.add('open');
+}
+const paper=document.getElementById('paper');paper.onclick=reveal;paper.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();reveal()}};
+document.getElementById('again').onclick=()=>{document.getElementById('result').classList.remove('open');paper.classList.remove('pop');resetContainer();show(0)};
+</script></body></html>
