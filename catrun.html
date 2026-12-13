@@ -11,6 +11,7 @@ header{text-align:center;padding:3px 0 8px}.eyebrow{font-size:11px;letter-spacin
 h1{margin:4px 0;font-size:clamp(24px,5vw,34px)}.desc{margin:0;color:#bac8dc;font-size:13px}
 .hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:9px 0;font-size:12px}
 .pill{background:#1c2b42;border:1px solid #3c5575;border-radius:9px;padding:7px 11px}
+#soundToggle{padding:7px 11px;font-size:12px;cursor:pointer}
 .stage{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:2px solid #516986;border-radius:12px;background:#00e9e7;touch-action:none;user-select:none}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#101827a8;padding:16px}
@@ -19,11 +20,11 @@ button{border:1px solid #9dbbe0;border-radius:999px;background:#29496c;color:whi
 .controls{display:flex;justify-content:center;margin-top:10px}.hint{text-align:center;color:#93a7c2;font-size:12px;line-height:1.6;margin:10px 0}
 </style></head><body><main>
 <header><div class="eyebrow">AKUO PUZZLE ACTION</div><h1>にゃんこラン！</h1><p class="desc">ジャンプで穴と段差を乗り越えよう</p></header>
-<div class="hud"><div class="pill">DISTANCE <b id="distance">0 m</b></div><div class="pill">COINS <b id="coins">0</b></div><div class="pill">SCORE <b id="score">0</b></div><div class="pill">BEST <b id="best">0</b></div><div class="pill" id="state">READY</div></div>
+<div class="hud"><div class="pill">DISTANCE <b id="distance">0 m</b></div><div class="pill">COINS <b id="coins">0</b></div><div class="pill">SCORE <b id="score">0</b></div><div class="pill">BEST <b id="best">0</b></div><div class="pill" id="state">READY</div><button class="pill" id="soundToggle" type="button" aria-pressed="true">♫ SOUND ON</button></div>
 <div class="stage" id="stage"><canvas id="game" width="1200" height="675"></canvas>
 <div class="overlay" id="overlay"><h2>にゃんこラン！</h2><p>画面のどこを押してもジャンプ！</p><button id="start">START</button></div></div>
 <div class="controls"><button id="retry">RESTART</button></div>
-<p class="hint">猫ん。</p>
+<p class="hint">猫は足元を揃えた大きめサイズで地面に接地。走行中は着地した瞬間からジャンプ可能。空中での再ジャンプはできません。</p>
 </main>
 <script>
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -31,9 +32,92 @@ const sprite=new Image();sprite.src="data:image/png;base64,iVBORw0KGgoAAAANSUhEU
 const W=1200,H=675,T=75,GROUND=525,CAT_X=225,CAT_W=110,CAT_H=120,FRAME=220;
 let running=false,over=false,last=0,scroll=0,distance=0,coinCount=0,score=0,best=Number(localStorage.getItem('akuoCatBestScore')||0),coins=[],nextCoinX=0;
 let speedLevel=0,speedToast=0;
+// Audio: 20秒(40拍×0.5秒)の明るいピクニック風ループと効果音。
 let catY=GROUND-CAT_H,vy=0,grounded=true,frame=0,frameClock=0,terrain=[],nextTile=0;
 document.getElementById('best').textContent=best;
 const rand=(a,b)=>a+Math.random()*(b-a);
+let audioCtx=null, masterGain=null, musicGain=null, sfxGain=null, audioEnabled=true;
+let musicTimer=null, musicNextTime=0, musicStep=0;
+const BEAT=0.5, LOOP_STEPS=40, LOOP_SECONDS=BEAT*LOOP_STEPS;
+const melody=[
+  0,null,4,null,7,null,4,null, 2,null,5,null,9,null,5,null,
+  4,null,7,null,11,null,7,null, 2,null,5,null,9,null,5,null,
+  0,null,4,null,7,null,12,null, 11,null,9,null,7,null,4,null,
+  2,null,5,null,9,null,7,null, 4,null,2,null,0,null,null,null
+];
+const ROOTS=[196,146.83,164.81,130.81,196,146.83,174.61,146.83];
+function initAudio(){
+  if(!audioCtx){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=.8;masterGain.connect(audioCtx.destination);
+    musicGain=audioCtx.createGain();musicGain.gain.value=.65;musicGain.connect(masterGain);
+    sfxGain=audioCtx.createGain();sfxGain.gain.value=.65;sfxGain.connect(masterGain);
+  }
+  if(audioCtx.state==='suspended')audioCtx.resume();
+}
+function tone(freq,when,duration,type='sine',volume=.1,detune=0,dest=sfxGain){
+  if(!audioCtx||!dest||!audioEnabled)return;
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  osc.type=type;osc.frequency.setValueAtTime(freq,when);osc.detune.setValueAtTime(detune,when);
+  gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.012);
+  gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+  osc.connect(gain);gain.connect(dest);osc.start(when);osc.stop(when+duration+.025);
+}
+function pluck(freq,when,duration=.28,volume=.075){
+  tone(freq,when,duration,'triangle',volume,0,musicGain);
+  tone(freq*2,when,duration*.48,'sine',volume*.22,0,musicGain);
+}
+function scheduleMusicStep(step,when){
+  const beatInBar=step%8, bar=Math.floor(step/8), root=ROOTS[bar%ROOTS.length];
+  const n=melody[step];
+  // 軽いウクレレ風のコード刻み
+  if(beatInBar===0||beatInBar===4){
+    const chord=[root,root*1.25,root*1.5];
+    chord.forEach((f,i)=>pluck(f,when+i*.018,.42,.027));
+  }
+  // 柔らかなベース
+  if(beatInBar===0||beatInBar===4)tone(root/2,when,.42,'sine',.075,0,musicGain);
+  // 明るい木琴/ギター風メロディ
+  if(n!==null&&n!==undefined){
+    const scale=[0,2,4,5,7,9,11,12,14,16,17,19,21];
+    const freq=261.63*Math.pow(2,scale[n]/12);
+    pluck(freq,when,.34,.065);
+  }
+  // 控えめなパーカッションの代わりに柔らかい高音のアクセント
+  if(beatInBar===2||beatInBar===6)tone(root*3,when,.09,'sine',.018,0,musicGain);
+}
+function startMusic(){
+  if(!audioEnabled)return;initAudio();if(!audioCtx)return;
+  stopMusic();musicStep=0;musicNextTime=audioCtx.currentTime+.12;
+  musicTimer=setInterval(()=>{
+    if(!audioCtx||!audioEnabled||!running)return;
+    const horizon=audioCtx.currentTime+.12;
+    while(musicNextTime<horizon){scheduleMusicStep(musicStep,musicNextTime);musicNextTime+=BEAT;musicStep=(musicStep+1)%LOOP_STEPS;}
+  },25);
+}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
+function playJumpSound(){
+  if(!audioEnabled)return;initAudio();if(!audioCtx)return;const t=audioCtx.currentTime;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(390,t);o.frequency.exponentialRampToValueAtTime(760,t+.16);o.frequency.exponentialRampToValueAtTime(510,t+.34);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.19,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.38);o.connect(g);g.connect(sfxGain);o.start(t);o.stop(t+.4);
+}
+function playCoinSound(){
+  if(!audioEnabled)return;initAudio();if(!audioCtx)return;const t=audioCtx.currentTime;
+  tone(987.77,t,.22,'sine',.20);tone(1318.51,t+.075,.32,'sine',.16);tone(1760,t+.13,.28,'triangle',.055);
+}
+function playSpeedUpSound(){
+  if(!audioEnabled)return;initAudio();if(!audioCtx)return;const t=audioCtx.currentTime;
+  // 明るく勢いのある「ギュイーン！」。上昇してから少し落ち着く短いスイープ音。
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+  o.type='sawtooth';o.frequency.setValueAtTime(185,t);o.frequency.exponentialRampToValueAtTime(980,t+.28);o.frequency.exponentialRampToValueAtTime(620,t+.62);
+  filter.type='lowpass';filter.frequency.setValueAtTime(1250,t);filter.frequency.exponentialRampToValueAtTime(3400,t+.28);filter.frequency.exponentialRampToValueAtTime(1800,t+.62);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.24,t+.045);g.gain.setValueAtTime(.19,t+.28);g.gain.exponentialRampToValueAtTime(.0001,t+.68);
+  o.connect(filter);filter.connect(g);g.connect(sfxGain);o.start(t);o.stop(t+.7);
+  tone(740,t+.22,.22,'sine',.045);
+}
+function updateSoundButton(){const b=document.getElementById('soundToggle');b.textContent=audioEnabled?'♫ SOUND ON':'♫ SOUND OFF';b.setAttribute('aria-pressed',String(audioEnabled));}
+
 function addTerrain(){
   let cursor=nextTile;
   if(Math.random()<.25)cursor+=Math.floor(rand(1,3));
@@ -47,10 +131,10 @@ function resetWorld(){
   nextTile=24;scroll=0;distance=0;coinCount=0;score=0;coins=[];nextCoinX=rand(25,48)*38;speedLevel=0;speedToast=0;vy=0;catY=GROUND-CAT_H;grounded=true;frame=0;frameClock=0;
   document.getElementById('distance').textContent='0 m';document.getElementById('coins').textContent='0';document.getElementById('score').textContent='0';
 }
-function start(){resetWorld();running=true;over=false;document.getElementById('overlay').style.display='none';document.getElementById('state').textContent='RUN';last=performance.now();requestAnimationFrame(loop)}
-function jump(){if(running&&grounded){vy=-790;grounded=false;}}
+function start(){initAudio();resetWorld();running=true;over=false;document.getElementById('overlay').style.display='none';document.getElementById('state').textContent='RUN';last=performance.now();startMusic();requestAnimationFrame(loop)}
+function jump(){if(running&&grounded){vy=-790;grounded=false;playJumpSound();}}
 function endGame(){
-  if(!running)return;running=false;over=true;document.getElementById('state').textContent='GAME OVER';
+  if(!running)return;running=false;over=true;stopMusic();document.getElementById('state').textContent='GAME OVER';
   if(distance>best){best=Math.floor(distance);localStorage.setItem('akuoCatBest',best);document.getElementById('best').textContent=best;}
   document.querySelector('#overlay h2').textContent='GAME OVER';
   document.querySelector('#overlay p').textContent='距離 '+Math.floor(distance)+' m ／ コイン '+coinCount+' 枚 ／ スコア '+score+' 点';
@@ -62,7 +146,7 @@ function update(dt){
   const speed=330*Math.pow(1.1,speedLevel);
   scroll+=speed*dt;distance+=speed*dt/38;
   const reachedLevel=Math.floor(distance/200);
-  if(reachedLevel>speedLevel){speedLevel=reachedLevel;speedToast=1.45;}
+  if(reachedLevel>speedLevel){speedLevel=reachedLevel;speedToast=1.45;playSpeedUpSound();}
   if(speedToast>0)speedToast=Math.max(0,speedToast-dt);
   // 200mあたり平均4〜5枚。時々まとまって出現し、長めの空白区間も作る。
   while(nextCoinX<scroll+W+150){
@@ -75,7 +159,7 @@ function update(dt){
   for(const c of coins){
     const cx=c.x-scroll;
     if(cx+c.r>catLeft&&cx-c.r<catRight&&c.y+c.r>catTop&&c.y-c.r<catBottom){
-      c.collected=true;coinCount++;score=Math.floor(distance)+coinCount*100;
+      c.collected=true;coinCount++;score=Math.floor(distance)+coinCount*100;playCoinSound();
     }
   }
   coins=coins.filter(c=>!c.collected);
@@ -151,6 +235,8 @@ canvas.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
 document.getElementById('stage').addEventListener('pointerdown',e=>{if(e.target!==canvas){e.preventDefault();jump();}});
 document.getElementById('start').addEventListener('click',start);
 document.getElementById('retry').addEventListener('click',start);
+document.getElementById('soundToggle').addEventListener('click',()=>{audioEnabled=!audioEnabled;updateSoundButton();if(audioEnabled){initAudio();if(running)startMusic();}else{stopMusic();}});
+updateSoundButton();
 document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump();}});
 resetWorld();draw();
 </script></body></html>
