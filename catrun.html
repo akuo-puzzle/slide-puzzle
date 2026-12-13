@@ -16,6 +16,17 @@ h1{margin:4px 0;font-size:clamp(24px,5vw,34px)}.desc{margin:0;color:#bac8dc;font
 canvas{display:block;width:100%;height:100%;touch-action:none}
 .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#101827a8;padding:16px}
 .overlay h2{font-size:clamp(23px,5vw,36px);margin:0 0 6px}.overlay p{margin:4px 0 14px;color:#e0e9f6;font-size:13px}
+.result-card{width:min(560px,96%);padding:clamp(16px,3vw,28px);border:2px solid #86b9ed;border-radius:20px;background:linear-gradient(145deg,#203b5c,#14243a);box-shadow:0 12px 36px #0008;transform:scale(.015);transform-origin:center;animation:resultExpand .5s cubic-bezier(.2,.85,.25,1) forwards}
+@keyframes resultExpand{0%{transform:scale(.015);border-radius:50%;}65%{transform:scale(1.045);border-radius:22px;}100%{transform:scale(1);border-radius:20px;}}
+.result-content{opacity:0;transition:opacity .22s ease}
+.result-content.visible{opacity:1}
+.result-title{font-size:clamp(24px,5vw,34px);font-weight:900;margin:0 0 16px;letter-spacing:.08em}
+.result-row{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-size:clamp(13px,2.4vw,17px);margin:10px 0;color:#e5edf8}
+.result-row strong{white-space:nowrap}
+.result-total{font-size:clamp(22px,4.5vw,28px);font-weight:900;margin:16px 0 18px;color:#ffe28a}
+.result-rank-label{font-size:clamp(14px,2.5vw,18px);color:#c5d7ed;margin:0 0 6px}
+.result-rank{font-size:clamp(22px,4.8vw,30px);font-weight:900;margin:0 0 18px;color:#fff}
+.result-card button{min-width:170px}
 button{border:1px solid #9dbbe0;border-radius:999px;background:#29496c;color:white;font-size:14px;font-weight:700;padding:11px 26px}
 .controls{display:flex;justify-content:center;margin-top:10px}.hint{text-align:center;color:#93a7c2;font-size:12px;line-height:1.6;margin:10px 0}
 </style></head><body><main>
@@ -24,7 +35,7 @@ button{border:1px solid #9dbbe0;border-radius:999px;background:#29496c;color:whi
 <div class="stage" id="stage"><canvas id="game" width="1200" height="675"></canvas>
 <div class="overlay" id="overlay"><h2>にゃんこラン！</h2><p>画面のどこを押してもジャンプ！</p><button id="start">START</button></div></div>
 <div class="controls"><button id="retry">RESTART</button></div>
-<p class="hint">猫ん。</p>
+<p class="hint">猫は足元を揃えた大きめサイズで地面に接地。走行中は着地した瞬間からジャンプ可能。空中での再ジャンプはできません。</p>
 </main>
 <script>
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -112,16 +123,24 @@ function playSpeedUpSound(){
   const o=audioCtx.createOscillator(),g=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
   o.type='sawtooth';o.frequency.setValueAtTime(185,t);o.frequency.exponentialRampToValueAtTime(980,t+.28);o.frequency.exponentialRampToValueAtTime(620,t+.62);
   filter.type='lowpass';filter.frequency.setValueAtTime(1250,t);filter.frequency.exponentialRampToValueAtTime(3400,t+.28);filter.frequency.exponentialRampToValueAtTime(1800,t+.62);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.045);g.gain.setValueAtTime(.13,t+.28);g.gain.exponentialRampToValueAtTime(.0001,t+.68);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.045);g.gain.setValueAtTime(.095,t+.28);g.gain.exponentialRampToValueAtTime(.0001,t+.68);
   o.connect(filter);filter.connect(g);g.connect(sfxGain);o.start(t);o.stop(t+.7);
-  tone(740,t+.22,.22,'sine',.045);
+  tone(740,t+.22,.22,'sine',.0225);
 }
 function updateSoundButton(){const b=document.getElementById('soundToggle');b.textContent=audioEnabled?'♫ SOUND ON':'♫ SOUND OFF';b.setAttribute('aria-pressed',String(audioEnabled));}
 
 function addTerrain(){
   let cursor=nextTile;
-  if(Math.random()<.25)cursor+=Math.floor(rand(1,3));
-  const rise=Math.random()<.28?1:0;
+  // 距離に応じて穴の最大幅と出現頻度を段階的に上げる。
+  const difficulty=distance>=2000?2:(distance>=1000?1:0);
+  const gapChance=difficulty===2?.42:(difficulty===1?.35:.25);
+  const maxGap=difficulty===2?4:(difficulty===1?3:2);
+  if(Math.random()<gapChance){
+    cursor+=Math.floor(rand(1,maxGap+1)); // 1〜2 / 1〜3 / 1〜4マス
+  }
+  // 段差（地面が1マス高くなる区間）も進行距離に応じて増やす。
+  const riseChance=difficulty===2?.48:(difficulty===1?.40:.28);
+  const rise=Math.random()<riseChance?1:0;
   const length=Math.floor(rand(4,10));
   for(let i=0;i<length;i++)terrain.push({x:(cursor+i)*T,top:GROUND-rise*T});
   nextTile=cursor+length;
@@ -134,11 +153,40 @@ function resetWorld(){
 function start(){initAudio();resetWorld();running=true;over=false;document.getElementById('overlay').style.display='none';document.getElementById('state').textContent='RUN';last=performance.now();startMusic();requestAnimationFrame(loop)}
 function jump(){if(running&&grounded){vy=-790;grounded=false;playJumpSound();}}
 function endGame(){
-  if(!running)return;running=false;over=true;stopMusic();document.getElementById('state').textContent='GAME OVER';
-  if(distance>best){best=Math.floor(distance);localStorage.setItem('akuoCatBest',best);document.getElementById('best').textContent=best;}
-  document.querySelector('#overlay h2').textContent='GAME OVER';
-  document.querySelector('#overlay p').textContent='距離 '+Math.floor(distance)+' m ／ コイン '+coinCount+' 枚 ／ スコア '+score+' 点';
-  document.getElementById('start').textContent='もう一度遊ぶ';document.getElementById('overlay').style.display='flex';
+  if(!running)return;
+  running=false;over=true;stopMusic();
+  document.getElementById('state').textContent='GAME OVER';
+  const finalDistance=Math.floor(distance);
+  const finalScore=finalDistance+coinCount*100;
+  score=finalScore;
+  document.getElementById('score').textContent=finalScore;
+  if(finalDistance>best){
+    best=finalDistance;
+    localStorage.setItem('akuoCatBest',best);
+    document.getElementById('best').textContent=best;
+  }
+  let rank='駆け出しにゃんこ 😺';
+  if(finalScore>=20001)rank='神にゃんこ 😻';
+  else if(finalScore>=10001)rank='プロにゃんこ 😼';
+  else if(finalScore>=5001)rank='期待のにゃんこ 😽';
+
+  const overlay=document.getElementById('overlay');
+  overlay.innerHTML=`
+    <div class="result-card">
+      <div class="result-content" id="resultContent">
+        <h2 class="result-title">RESULT</h2>
+        <div class="result-row"><span>走った距離</span><strong>${finalDistance.toLocaleString('ja-JP')}m　${finalDistance.toLocaleString('ja-JP')}点</strong></div>
+        <div class="result-row"><span>獲得コイン</span><strong>${coinCount}枚 × 100　${(coinCount*100).toLocaleString('ja-JP')}点</strong></div>
+        <div class="result-total">合計　${finalScore.toLocaleString('ja-JP')}点</div>
+        <div class="result-rank-label">あなたのランク</div>
+        <div class="result-rank">${rank}</div>
+        <button id="start" type="button">もう一度遊ぶ</button>
+      </div>
+    </div>`;
+  overlay.style.display='flex';
+  const content=document.getElementById('resultContent');
+  window.setTimeout(()=>content.classList.add('visible'),500);
+  document.getElementById('start').addEventListener('click',start);
 }
 function surfaceAt(x){for(const t of terrain)if(x>=t.x&&x<t.x+T)return t.top;return null;}
 function update(dt){
@@ -166,11 +214,33 @@ function update(dt){
   while(nextTile*T-scroll<W+T*4)addTerrain();
   terrain=terrain.filter(t=>t.x+T>scroll-T*2);
   const oldFoot=catY+CAT_H;vy+=1900*dt;catY+=vy*dt;const foot=catY+CAT_H;
-  const surface=surfaceAt(scroll+CAT_X+CAT_W*(96/220)*.55);grounded=false;
-  if(surface!==null&&vy>=0&&oldFoot<=surface+8&&foot>=surface){catY=surface-CAT_H;vy=0;grounded=true;}
+  // 足元を複数点で判定。後ろ足がまだブロック上にある間は接地を維持する。
+  const footSamples=[CAT_X-29,CAT_X-12,CAT_X+12,CAT_X+31];
+  const supportSurfaces=footSamples
+    .map(offset=>surfaceAt(scroll+offset))
+    .filter(y=>y!==null);
+  grounded=false;
+  if(vy>=0&&supportSurfaces.length){
+    const crossed=supportSurfaces.filter(surface=>oldFoot<=surface+10&&foot>=surface);
+    const supporting=supportSurfaces.filter(surface=>Math.abs(foot-surface)<=14);
+    const candidates=crossed.length?crossed:supporting;
+    if(candidates.length){
+      const surface=Math.min(...candidates);
+      catY=surface-CAT_H;vy=0;grounded=true;
+    }
+  }
   const front=scroll+CAT_X+CAT_W*(96/220)-5;
-  for(const t of terrain){if(front>t.x&&front<t.x+T&&t.top<GROUND-CAT_H*.15&&catY+CAT_H>t.top+4){endGame();break;}}
-  if(!grounded&&foot>GROUND+T*.8&&surface===null)endGame();
+  for(const t of terrain){
+    if(front>t.x&&front<t.x+T&&t.top<GROUND-CAT_H*.15&&catY+CAT_H>t.top+4){
+      endGame();
+      return;
+    }
+  }
+  // 穴に落ちたかどうかは、未定義の surface 変数ではなく落下位置で判定する。
+  if(!grounded&&foot>GROUND+T*.8){
+    endGame();
+    return;
+  }
   frameClock+=dt;if(frameClock>=.105){frame=(frame+1)%6;frameClock=0;}
   score=Math.floor(distance)+coinCount*100;
   document.getElementById('distance').textContent=Math.floor(distance)+' m';document.getElementById('coins').textContent=coinCount;document.getElementById('score').textContent=score;
@@ -199,17 +269,65 @@ function draw(){
   ctx.strokeStyle='#e9a52f';ctx.lineWidth=4;ctx.stroke();ctx.restore();
 
   // 山の稜線だけがゲーム進行に合わせてゆっくり左へ流れる。
-  ctx.fillStyle='#00ed00';ctx.strokeStyle='#111';ctx.lineWidth=8;ctx.lineJoin='round';
-  ctx.beginPath();ctx.moveTo(0,GROUND);
+  // 塗りつぶし用の閉じたパスと、稜線の輪郭線を分離する。
+  const ridgePoints=[];
   for(let x=0;x<=W;x+=25){
     const ridgeX=x+scroll*.22;
     const y=270+Math.sin(ridgeX*.006)*75+Math.sin(ridgeX*.013)*28;
-    ctx.lineTo(x,y);
+    ridgePoints.push({x,y});
   }
-  ctx.lineTo(W,GROUND);ctx.closePath();ctx.fill();ctx.stroke();
+  const hillGradient=ctx.createLinearGradient(0,270,0,H);
+  hillGradient.addColorStop(0,'#087a20');    // 上部：濃い緑
+  hillGradient.addColorStop(.43,'#00ed00');  // 中間：鮮やかな緑
+  hillGradient.addColorStop(.72,'#54813a');  // 下部：緑に土色が混ざり始める
+  hillGradient.addColorStop(1,'#6e7042');    // 最下部：緑と茶色の混色
+  ctx.beginPath();
+  ctx.moveTo(0,ridgePoints[0].y);
+  for(const p of ridgePoints)ctx.lineTo(p.x,p.y);
+  // 山の塗りを画面下端まで延ばす。穴からはこの山の色が見える。
+  ctx.lineTo(W,H);
+  ctx.lineTo(0,H);
+  ctx.closePath();
+  ctx.fillStyle=hillGradient;
+  ctx.fill();
 
-  // 地面・障害物
-  for(const t of terrain){const x=t.x-scroll;if(x<-T||x>W+T)continue;ctx.fillStyle='#b99478';ctx.fillRect(x,t.top,T,H-t.top);ctx.strokeStyle='#17110e';ctx.lineWidth=7;ctx.strokeRect(x,t.top,T,H-t.top);ctx.strokeStyle='#8b6c56';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+12,t.top+T*.55);ctx.lineTo(x+T-12,t.top+T*.55);ctx.stroke();}
+  // 山の稜線だけに輪郭線を描く。穴の位置を横切る地面の線は描かない。
+  ctx.beginPath();
+  ridgePoints.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+  ctx.strokeStyle='#111';ctx.lineWidth=8;ctx.lineJoin='round';ctx.stroke();
+
+  // 穴の部分には下まで塗った山のグラデーションがそのまま見える。
+  // 穴を透明化したり、水色で塗りつぶしたりしない。
+
+  // 地面・障害物：マインクラフト風の草ブロック。側面は土、上端は芝生。
+  for(const t of terrain){
+    const x=t.x-scroll;if(x<-T||x>W+T)continue;
+    const sideY=t.top+13;
+    // 土ブロックの側面
+    ctx.fillStyle='#80502f';ctx.fillRect(x,t.top,T,H-t.top);
+    ctx.fillStyle='#95613a';ctx.fillRect(x+4,sideY,T-8,H-sideY);
+    // 土の粒・小さな石をワールド座標に固定して配置（スクロール中に模様がちらつかない）
+    const seed=(Math.floor(t.x/T)*9301+49297)>>>0;
+    let rnd=seed;const random=()=>{rnd=(rnd*1664525+1013904223)>>>0;return rnd/4294967296;};
+    for(let k=0;k<13;k++){
+      const px=x+5+random()*(T-15),py=sideY+8+random()*Math.max(8,H-sideY-18);
+      const pw=4+random()*9,ph=3+random()*7;
+      ctx.fillStyle=k%3===0?'#654027':(k%3===1?'#b17a4b':'#75482d');
+      ctx.fillRect(Math.round(px/3)*3,Math.round(py/3)*3,pw,ph);
+    }
+    // 草の表面と草土の境目
+    ctx.fillStyle='#42b52d';ctx.fillRect(x,t.top,T,15);
+    ctx.fillStyle='#65d83b';ctx.fillRect(x+3,t.top+2,T-6,5);
+    ctx.fillStyle='#287d24';ctx.fillRect(x,t.top+12,T,4);
+    // 芝生の小さな濃淡ピクセル
+    for(let k=0;k<7;k++){
+      const gx=x+4+((Math.floor(t.x/T)*17+k*23)%Math.max(8,T-10));
+      ctx.fillStyle=k%2?'#369b29':'#79df43';ctx.fillRect(gx,t.top+3+(k%3)*3,5,3);
+    }
+    // ブロックの輪郭
+    ctx.strokeStyle='#241b16';ctx.lineWidth=5;ctx.strokeRect(x+1,t.top+1,T-2,H-t.top-1);
+    ctx.strokeStyle='rgba(35,25,18,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+T-2,t.top+15);ctx.lineTo(x+T-2,H);ctx.stroke();
+  }
   // コイン描画。ワールド座標で流れ、取得すると消える。
   for(const c of coins){
     const x=c.x-scroll;if(x<-35||x>W+35)continue;
