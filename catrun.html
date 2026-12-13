@@ -38,14 +38,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   .result-card button{min-width:0;padding:9px 20px;font-size:13px}
 }
 button{border:1px solid #9dbbe0;border-radius:999px;background:#29496c;color:white;font-size:14px;font-weight:700;padding:11px 26px}
-.controls{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}.hint{text-align:center;color:#93a7c2;font-size:12px;line-height:1.6;margin:10px 0}
+.controls{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}.hint{text-align:center;color:#93a7c2;font-size:12px;line-height:1.6;margin:10px 0}.jump-button{display:none;width:min(78%,420px);height:112px;margin:18px auto 8px;border:3px solid #9dbce0;border-radius:28px;background:#304d70;color:#fff;font-size:clamp(30px,7vw,46px);font-weight:900;letter-spacing:.12em;box-shadow:0 6px 0 #1a2d46;touch-action:manipulation;user-select:none;-webkit-user-select:none}.jump-button:active{transform:translateY(4px);box-shadow:0 2px 0 #1a2d46;background:#3b5d84}@media (pointer:coarse){.jump-button{display:block}}
 </style></head><body><main>
 <header><div class="eyebrow">AKUO PUZZLE ACTION</div><h1>にゃんこラン！</h1><p class="desc">ジャンプで穴と段差を乗り越えよう</p></header>
 <div class="hud"><div class="pill">DISTANCE <b id="distance">0 m</b></div><div class="pill">COINS <b id="coins">0</b></div><span id="score" hidden>0</span><span id="best" hidden>0</span><span id="state" hidden>READY</span></div>
 <div class="stage" id="stage"><canvas id="game" width="1200" height="675"></canvas>
 <div class="overlay" id="overlay"><h2>にゃんこラン！</h2><p>画面のどこを押してもジャンプ！</p><button id="start">START</button></div></div>
 <div class="controls"><button class="pill" id="soundToggle" type="button" aria-pressed="true">♫ SOUND ON</button><button id="retry">RESTART</button></div>
-<p class="hint">猫は足元を揃えた大きめサイズで地面に接地。走行中は着地した瞬間からジャンプ可能。空中での再ジャンプはできません。</p>
+<p class="hint">画面内か下のボタンをタップでジャンプ！</p>
+<button id="jumpButton" class="jump-button" type="button">JUMP</button>
 </main>
 <script>
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -419,6 +420,7 @@ function draw(){
 function loop(now){if(!running)return;const dt=Math.min((now-last)/1000,.03);last=now;update(dt);draw();if(running)requestAnimationFrame(loop);}
 canvas.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
 document.getElementById('stage').addEventListener('pointerdown',e=>{if(e.target!==canvas){e.preventDefault();jump();}});
+document.getElementById('jumpButton').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jump();});
 document.getElementById('start').addEventListener('click',start);
 document.getElementById('retry').addEventListener('click',start);
 document.getElementById('soundToggle').addEventListener('click',()=>{audioEnabled=!audioEnabled;updateSoundButton();if(audioEnabled){initAudio();if(running)startMusic();}else{stopMusic();}});
