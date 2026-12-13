@@ -11,30 +11,40 @@ header{text-align:center;padding:3px 0 8px}.eyebrow{font-size:11px;letter-spacin
 h1{margin:4px 0;font-size:clamp(24px,5vw,34px)}.desc{margin:0;color:#bac8dc;font-size:13px}
 .hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:9px 0;font-size:12px}
 .pill{background:#1c2b42;border:1px solid #3c5575;border-radius:9px;padding:7px 11px}
-#soundToggle{padding:7px 11px;font-size:12px;cursor:pointer}
+#soundToggle{padding:11px 20px;font-size:14px;cursor:pointer}
 .stage{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:2px solid #516986;border-radius:12px;background:#00e9e7;touch-action:none;user-select:none}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#101827a8;padding:16px}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#101827a8;padding:8px;box-sizing:border-box;overflow-y:auto}
 .overlay h2{font-size:clamp(23px,5vw,36px);margin:0 0 6px}.overlay p{margin:4px 0 14px;color:#e0e9f6;font-size:13px}
-.result-card{width:min(560px,96%);padding:clamp(16px,3vw,28px);border:2px solid #86b9ed;border-radius:20px;background:linear-gradient(145deg,#203b5c,#14243a);box-shadow:0 12px 36px #0008;transform:scale(.015);transform-origin:center;animation:resultExpand .5s cubic-bezier(.2,.85,.25,1) forwards}
+.result-card{box-sizing:border-box;width:min(560px,100%);max-height:calc(100% - 8px);overflow-y:auto;padding:clamp(10px,2.5vw,24px);border:2px solid #86b9ed;border-radius:20px;background:linear-gradient(145deg,#203b5c,#14243a);box-shadow:0 12px 36px #0008;transform:scale(.015);transform-origin:center;animation:resultExpand .5s cubic-bezier(.2,.85,.25,1) forwards}
 @keyframes resultExpand{0%{transform:scale(.015);border-radius:50%;}65%{transform:scale(1.045);border-radius:22px;}100%{transform:scale(1);border-radius:20px;}}
 .result-content{opacity:0;transition:opacity .22s ease}
 .result-content.visible{opacity:1}
-.result-title{font-size:clamp(24px,5vw,34px);font-weight:900;margin:0 0 16px;letter-spacing:.08em}
-.result-row{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-size:clamp(13px,2.4vw,17px);margin:10px 0;color:#e5edf8}
+.result-title{font-size:clamp(22px,5vw,34px);font-weight:900;margin:0 0 10px;letter-spacing:.08em}
+.result-row{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:clamp(12px,2.4vw,17px);margin:8px 0;color:#e5edf8}
 .result-row strong{white-space:nowrap}
-.result-total{font-size:clamp(22px,4.5vw,28px);font-weight:900;margin:16px 0 18px;color:#ffe28a}
-.result-rank-label{font-size:clamp(14px,2.5vw,18px);color:#c5d7ed;margin:0 0 6px}
-.result-rank{font-size:clamp(22px,4.8vw,30px);font-weight:900;margin:0 0 18px;color:#fff}
+.result-total{font-size:clamp(20px,4.5vw,28px);font-weight:900;margin:12px 0 14px;color:#ffe28a}
+.result-rank-label{font-size:clamp(13px,2.5vw,18px);color:#c5d7ed;margin:0 0 5px}
+.result-rank{font-size:clamp(20px,4.8vw,30px);font-weight:900;margin:0 0 12px;color:#fff}
 .result-card button{min-width:170px}
+@media (max-width:600px), (max-height:520px){
+  .overlay{padding:5px}
+  .result-card{width:100%;max-height:calc(100% - 4px);padding:10px 12px;border-radius:14px}
+  .result-title{font-size:clamp(20px,5vw,27px);margin-bottom:7px}
+  .result-row{font-size:clamp(11px,2.7vw,15px);gap:5px;margin:6px 0}
+  .result-total{font-size:clamp(19px,4.7vw,25px);margin:8px 0 10px}
+  .result-rank-label{font-size:12px}
+  .result-rank{font-size:clamp(18px,4.8vw,25px);margin-bottom:8px}
+  .result-card button{min-width:0;padding:9px 20px;font-size:13px}
+}
 button{border:1px solid #9dbbe0;border-radius:999px;background:#29496c;color:white;font-size:14px;font-weight:700;padding:11px 26px}
-.controls{display:flex;justify-content:center;margin-top:10px}.hint{text-align:center;color:#93a7c2;font-size:12px;line-height:1.6;margin:10px 0}
+.controls{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}.hint{text-align:center;color:#93a7c2;font-size:12px;line-height:1.6;margin:10px 0}
 </style></head><body><main>
 <header><div class="eyebrow">AKUO PUZZLE ACTION</div><h1>にゃんこラン！</h1><p class="desc">ジャンプで穴と段差を乗り越えよう</p></header>
-<div class="hud"><div class="pill">DISTANCE <b id="distance">0 m</b></div><div class="pill">COINS <b id="coins">0</b></div><div class="pill">SCORE <b id="score">0</b></div><div class="pill">BEST <b id="best">0</b></div><div class="pill" id="state">READY</div><button class="pill" id="soundToggle" type="button" aria-pressed="true">♫ SOUND ON</button></div>
+<div class="hud"><div class="pill">DISTANCE <b id="distance">0 m</b></div><div class="pill">COINS <b id="coins">0</b></div><span id="score" hidden>0</span><span id="best" hidden>0</span><span id="state" hidden>READY</span></div>
 <div class="stage" id="stage"><canvas id="game" width="1200" height="675"></canvas>
 <div class="overlay" id="overlay"><h2>にゃんこラン！</h2><p>画面のどこを押してもジャンプ！</p><button id="start">START</button></div></div>
-<div class="controls"><button id="retry">RESTART</button></div>
+<div class="controls"><button class="pill" id="soundToggle" type="button" aria-pressed="true">♫ SOUND ON</button><button id="retry">RESTART</button></div>
 <p class="hint">猫は足元を揃えた大きめサイズで地面に接地。走行中は着地した瞬間からジャンプ可能。空中での再ジャンプはできません。</p>
 </main>
 <script>
@@ -129,6 +139,15 @@ function playSpeedUpSound(){
 }
 function updateSoundButton(){const b=document.getElementById('soundToggle');b.textContent=audioEnabled?'♫ SOUND ON':'♫ SOUND OFF';b.setAttribute('aria-pressed',String(audioEnabled));}
 
+function makeTerrainTile(x,top){
+  // 100マスあたり平均約4個。地面タイルに飾り情報を固定してスクロール時のちらつきを防ぐ。
+  const plant=Math.random()<0.04?{
+    type:Math.floor(Math.random()*4),
+    scale:0.75+Math.random()*0.5,
+    lean:(Math.random()-0.5)*0.35
+  }:null;
+  return {x,top,plant};
+}
 function addTerrain(){
   let cursor=nextTile;
   // 距離に応じて穴の最大幅と出現頻度を段階的に上げる。
@@ -142,11 +161,11 @@ function addTerrain(){
   const riseChance=difficulty===2?.48:(difficulty===1?.40:.28);
   const rise=Math.random()<riseChance?1:0;
   const length=Math.floor(rand(4,10));
-  for(let i=0;i<length;i++)terrain.push({x:(cursor+i)*T,top:GROUND-rise*T});
+  for(let i=0;i<length;i++)terrain.push(makeTerrainTile((cursor+i)*T,GROUND-rise*T));
   nextTile=cursor+length;
 }
 function resetWorld(){
-  terrain=[];for(let i=0;i<24;i++)terrain.push({x:i*T,top:GROUND});
+  terrain=[];for(let i=0;i<24;i++)terrain.push(makeTerrainTile(i*T,GROUND));
   nextTile=24;scroll=0;distance=0;coinCount=0;score=0;coins=[];nextCoinX=rand(25,48)*38;speedLevel=0;speedToast=0;vy=0;catY=GROUND-CAT_H;grounded=true;frame=0;frameClock=0;
   document.getElementById('distance').textContent='0 m';document.getElementById('coins').textContent='0';document.getElementById('score').textContent='0';
 }
@@ -328,6 +347,55 @@ function draw(){
     ctx.strokeStyle='#241b16';ctx.lineWidth=5;ctx.strokeRect(x+1,t.top+1,T-2,H-t.top-1);
     ctx.strokeStyle='rgba(35,25,18,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+T-2,t.top+15);ctx.lineTo(x+T-2,H);ctx.stroke();
   }
+  // 飾り植物。地面ブロックの上に描き、猫より奥のレイヤーに置く。衝突判定は持たない。
+  for(const t of terrain){
+    if(!t.plant)continue;
+    const x=t.x-scroll+T*0.5;
+    if(x<-35||x>W+35)continue;
+    const baseY=t.top+2, p=t.plant, sc=p.scale;
+    const lean=p.lean;
+    ctx.save();
+    ctx.translate(x,baseY);
+    ctx.scale(sc,sc);
+    ctx.lineCap='round';ctx.lineJoin='round';
+    if(p.type===0){
+      // すっきりした草の株
+      ctx.strokeStyle='#238b25';ctx.lineWidth=5;
+      for(let j=-1;j<=1;j++){
+        ctx.beginPath();ctx.moveTo(0,0);
+        ctx.quadraticCurveTo(j*7+lean*18,-13,j*12+lean*24,-31-Math.abs(j)*3);
+        ctx.stroke();
+      }
+      ctx.strokeStyle='#58cf43';ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.moveTo(0,-2);ctx.quadraticCurveTo(-8,-18,-12,-29);ctx.stroke();
+    }else if(p.type===1||p.type===2){
+      // 小さな花。白または黄色の花びらと緑の茎。
+      const flowerY=-29-(p.type===2?4:0);
+      ctx.strokeStyle='#278b2b';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(lean*18,-15,lean*28,flowerY);ctx.stroke();
+      ctx.fillStyle='#36bd38';
+      ctx.beginPath();ctx.ellipse(-5,-13,7,3,-.45,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.ellipse(6,-20,7,3,.45,0,Math.PI*2);ctx.fill();
+      const petal=p.type===1?'#fffdf0':'#ffd92f';
+      const fx=lean*28,fy=flowerY;
+      ctx.fillStyle=petal;
+      for(let a=0;a<5;a++){
+        const ang=a*Math.PI*2/5;
+        ctx.beginPath();ctx.arc(fx+Math.cos(ang)*6,fy+Math.sin(ang)*6,4.8,0,Math.PI*2);ctx.fill();
+      }
+      ctx.fillStyle=p.type===1?'#ffd84a':'#f28a24';
+      ctx.beginPath();ctx.arc(fx,fy,3.2,0,Math.PI*2);ctx.fill();
+    }else{
+      // 小さな双葉
+      ctx.strokeStyle='#268d2c';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(lean*12,-15,lean*18,-28);ctx.stroke();
+      ctx.fillStyle='#42c943';
+      ctx.beginPath();ctx.ellipse(-8+lean*7,-20,9,4,-.55,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.ellipse(8+lean*12,-27,9,4,.55,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // コイン描画。ワールド座標で流れ、取得すると消える。
   for(const c of coins){
     const x=c.x-scroll;if(x<-35||x>W+35)continue;
