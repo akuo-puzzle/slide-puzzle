@@ -165,6 +165,16 @@ function choose(index){
   const number=document.createElement('span');number.className='number';number.textContent=value;cell.appendChild(number);
   const mark=document.createElement('span');mark.className='mark';mark.textContent='❌';cell.appendChild(mark);
   cell.setAttribute('aria-label','不正解 '+value);sound('wrong');
+  // ゲームオーバー時、まだめくっていないパネルも黄色のまま数字を公開する。
+  cells.forEach((other,i)=>{
+   if(other!==cell && other.classList.contains('hidden')){
+    other.classList.remove('hidden');
+    other.textContent='';
+    const revealed=document.createElement('span');revealed.className='number';revealed.textContent=values[i];
+    other.appendChild(revealed);
+    other.setAttribute('aria-label','数字 '+values[i]);
+   }
+  });
   updateHud();message.textContent='ゲームオーバー！ '+value+' を押してしまった。スコア：'+score+' / '+total;startBtn.disabled=false;startBtn.textContent='もう一度';
   setTimeout(()=>{if(phase==='over'){const banner=document.createElement('div');banner.className='gameover-banner';banner.textContent='GAME OVER';board.appendChild(banner);}},1000);
  }
