@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#172338">
+<title>メモリーナンバー | akuo puzzle</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#101827;color:#f5f7fb;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}
+body{padding:18px 12px 30px;display:flex;justify-content:center}main{width:min(100%,620px)}
+header{text-align:center;padding:5px 0 16px}.eyebrow{font-size:11px;letter-spacing:.25em;color:#a7c2e8}
+h1{font-size:clamp(27px,6vw,36px);margin:7px 0}.desc{font-size:13px;color:#bac8dc;margin:0}
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
+.stat{background:#1c2b42;border:1px solid #3c5575;border-radius:11px;padding:10px 5px;text-align:center}
+.stat small{display:block;color:#a9bad2;font-size:10px;letter-spacing:.12em;margin-bottom:4px}
+.stat strong{font-size:22px;font-variant-numeric:tabular-nums}
+#board{container-type:inline-size;position:relative;width:100%;height:auto;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:8px;min-height:0;touch-action:manipulation;user-select:none;overflow:hidden}
+.cell{position:relative;width:100%;height:100%;min-width:0;min-height:0;aspect-ratio:auto;overflow:hidden;padding:0;border:2px solid #d9a92e;border-radius:12px;background:linear-gradient(145deg,#ffdf58,#f4bd2d);color:#49350a;font-size:clamp(42px,12vw,76px);font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #0b1421;transition:background .12s,transform .12s}
+.cell:active{transform:scale(.96)}.cell.hidden{color:transparent;background:linear-gradient(145deg,#ffdf58,#f4bd2d)}
+.cell.done{background:#285b4c;border-color:#4b987d;color:#baf3d8;opacity:.75}.cell.wrong{background:#783c48;border-color:#d77b88;color:#fff}
+.cell .number{font-size:clamp(42px,12vw,76px);line-height:1;font-weight:900;letter-spacing:-.06em;z-index:1}
+.cell .mark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(34px,9vw,54px);pointer-events:none;z-index:2}
+.cell.done .mark{animation:pop .5s ease-out forwards}
+.cell.wrong .mark{color:#fff;text-shadow:0 2px 5px #7a1720}
+.gameover-banner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;pointer-events:none;color:#ff2638;font-size:clamp(30px,8vw,58px);font-weight:1000;letter-spacing:.04em;text-shadow:0 3px 0 #fff,0 0 14px rgba(0,0,0,.9);animation:gameoverIn .25s ease-out both}
+.celebration-banner{
+ position:absolute!important;inset:0!important;width:100%;height:100%;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ z-index:50!important;pointer-events:none;white-space:nowrap;
+ font-size:clamp(18px,7cqw,48px)!important;font-weight:1000;
+ letter-spacing:-.07em;text-align:center;line-height:1;
+ text-shadow:0 4px 0 #222,0 0 12px #111,0 0 24px rgba(255,255,255,.95);
+ animation:celebrateIn .55s cubic-bezier(.2,1.5,.4,1) both
+}
+.confetti-layer{position:fixed!important;inset:0!important;width:100vw;height:100vh;overflow:hidden;pointer-events:none;z-index:9999!important}
+.confetti-piece{position:absolute;top:-24px;width:10px;height:18px;border-radius:2px;opacity:1;animation:confettiFall var(--fall) linear var(--delay) forwards;will-change:transform}
+@keyframes confettiFall{0%{transform:translate3d(0,-5vh,0) rotate(0deg)}100%{transform:translate3d(var(--drift),110vh,0) rotate(900deg);opacity:.9}}
+@keyframes celebrateIn{0%{opacity:0;transform:scale(.35) rotate(-8deg)}70%{opacity:1;transform:scale(1.12) rotate(2deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes gameoverIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+@keyframes pop{0%{opacity:0;transform:scale(.35)}35%{opacity:1;transform:scale(1.25)}75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9)}}
+.actions{display:flex;justify-content:center;gap:10px;margin-top:17px}
+button{border:1px solid #9dbbe0;border-radius:999px;background:#29496c;color:white;font-size:15px;font-weight:700;padding:12px 30px}
+button:disabled{opacity:.5}.modes{display:flex;justify-content:center;gap:10px;margin:0 0 12px}.mode{padding:9px 18px;font-size:13px;background:#1c2b42;border-color:#526b8c;color:#c8d8ed}.mode.selected{background:#d9a92e;border-color:#ffe17a;color:#302407}
+#message{text-align:center;min-height:46px;margin:15px 0 0;color:#dce7f7;font-size:14px;line-height:1.6}
+.note{text-align:center;color:#93a7c2;font-size:12px;line-height:1.7;margin:12px 0}
+@media(max-width:380px){#board{gap:5px}.cell{border-radius:8px}.stat strong{font-size:19px}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">AKUO PUZZLE · MEMORY</div><h1>メモリーナンバー</h1><p class="desc">数字の位置を覚えて、1から順番にタップ！</p></header>
+<div class="hud">
+<div class="stat"><small>MEMORIZE</small><strong id="time">10</strong></div>
+<div class="stat"><small>NEXT</small><strong id="next">1</strong></div>
+<div class="stat"><small>SCORE</small><strong id="score">0 / 16</strong></div>
+</div>
+<div class="modes" id="modes"><button type="button" class="mode selected" data-size="4">NORMAL · 4×4</button><button type="button" class="mode" data-size="5">HARD · 5×5</button></div>
+<div id="board" aria-label="数字マス"></div>
+<div id="message">STARTを押すと数字が10秒間表示されるよ。</div>
+<div class="actions"><button id="start">START</button></div>
+<p class="note">数字の位置を10秒で記憶。表示が消えたら1から順番にタップ。<br>間違えるとその時点でゲーム終了！</p>
+</main>
+<script>
+const board=document.getElementById('board'),timeEl=document.getElementById('time');
+const nextEl=document.getElementById('next'),scoreEl=document.getElementById('score');
+const message=document.getElementById('message'),startBtn=document.getElementById('start');
+let values=[],cells=[],next=1,score=0,phase='ready',countdown=null,seconds=10,audioCtx=null,gridSize=4,total=16;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function updateHud(){nextEl.textContent=phase==='memorize'?'—':(next<=total?next:'DONE');scoreEl.textContent=score+' / '+total;timeEl.textContent=phase==='memorize'?seconds:(phase==='ready'?'10':'—');}
+function clearTimer(){if(countdown!==null){clearInterval(countdown);countdown=null;}}
+function sound(kind){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')audioCtx.resume();
+  const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  osc.connect(gain);gain.connect(audioCtx.destination);
+  if(kind==='tick'){
+   osc.type='sine';osc.frequency.setValueAtTime(1050,now);
+   gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.11,now+.006);gain.gain.exponentialRampToValueAtTime(.0001,now+.075);
+   osc.start(now);osc.stop(now+.08);
+  }else if(kind==='correct'){osc.type='sine';osc.frequency.setValueAtTime(660,now);osc.frequency.exponentialRampToValueAtTime(990,now+.12);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.22,now+.018);gain.gain.exponentialRampToValueAtTime(.0001,now+.28);osc.start(now);osc.stop(now+.29);}
+  else{osc.type='square';osc.frequency.setValueAtTime(185,now);osc.frequency.exponentialRampToValueAtTime(95,now+.2);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.16,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+.24);osc.start(now);osc.stop(now+.25);}
+ }catch(e){}
+}
+function playFanfare(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')audioCtx.resume();
+  const now=audioCtx.currentTime;
+  // Bright ascending fanfare followed by a sustained major chord.
+  const notes=[523.25,659.25,783.99,1046.5,783.99,1046.5];
+  notes.forEach((freq,i)=>{
+   const start=now+i*.16,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+   osc.type='triangle';osc.frequency.setValueAtTime(freq,start);
+   gain.gain.setValueAtTime(.0001,start);
+   gain.gain.exponentialRampToValueAtTime(i===5?.18:.13,start+.025);
+   gain.gain.exponentialRampToValueAtTime(.0001,start+.42);
+   osc.connect(gain);gain.connect(audioCtx.destination);osc.start(start);osc.stop(start+.44);
+  });
+  [523.25,659.25,783.99,1046.5].forEach(freq=>{
+   const start=now+.92,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+   osc.type='sine';osc.frequency.setValueAtTime(freq,start);
+   gain.gain.setValueAtTime(.0001,start);
+   gain.gain.exponentialRampToValueAtTime(.075,start+.04);
+   gain.gain.exponentialRampToValueAtTime(.0001,start+1.05);
+   osc.connect(gain);gain.connect(audioCtx.destination);osc.start(start);osc.stop(start+1.08);
+  });
+ }catch(e){}
+}
+function showCelebration(){
+ const layer=document.createElement('div');layer.className='confetti-layer';layer.setAttribute('aria-hidden','true');
+ const colors=['#ff4d6d','#ffd166','#06d6a0','#4cc9f0','#b388ff','#ffffff','#ff9f1c'];
+ for(let i=0;i<100;i++){
+  const piece=document.createElement('i');piece.className='confetti-piece';
+  piece.style.left=(Math.random()*100)+'%';
+  piece.style.background=colors[i%colors.length];
+  piece.style.setProperty('--fall',(2.5+Math.random()*2.2)+'s');
+  piece.style.setProperty('--delay',(Math.random()*.8)+'s');
+  piece.style.setProperty('--drift',((Math.random()-.5)*220)+'px');
+  piece.style.setProperty('--spin',(Math.random()*360)+'deg');
+  layer.appendChild(piece);
+ }
+ document.body.appendChild(layer);
+ setTimeout(()=>layer.remove(),5600);
+ const banner=document.createElement('div');banner.className='celebration-banner';
+ const rainbow=['#ff3b30','#ff9500','#ffd60a','#34c759','#00c7be','#0a84ff','#bf5af2'];
+ [...'CONGRATULATIONS!'].forEach((ch,i)=>{
+  const span=document.createElement('span');span.textContent=ch;
+  span.style.color=rainbow[i%rainbow.length];banner.appendChild(span);
+ });
+ board.appendChild(banner);
+}
+function buildBoard(showNumbers){
+ board.innerHTML='';cells=[];board.style.gridTemplateColumns='repeat('+gridSize+',minmax(0,1fr))';board.style.gridTemplateRows='repeat('+gridSize+',minmax(0,1fr))';
+ values.forEach((num,index)=>{
+  const cell=document.createElement('button');cell.type='button';cell.className='cell'+(showNumbers?'':' hidden');
+  if(showNumbers){const number=document.createElement('span');number.className='number';number.textContent=num;cell.appendChild(number);}
+  cell.setAttribute('aria-label',showNumbers?'数字 '+num:'伏せられたマス');
+  cell.addEventListener('click',()=>choose(index));board.appendChild(cell);cells.push(cell);
+ });
+}
+function startGame(){
+ clearTimer();values=shuffle(Array.from({length:total},(_,i)=>i+1));next=1;score=0;seconds=10;phase='memorize';
+ buildBoard(true);updateHud();message.textContent='数字の位置を覚えよう！ あと10秒';startBtn.disabled=true;
+ countdown=setInterval(()=>{
+  seconds--;timeEl.textContent=seconds;sound('tick');
+  if(seconds<=0){
+   clearTimer();phase='play';
+   cells.forEach(c=>{c.classList.add('hidden');c.textContent='';c.setAttribute('aria-label','伏せられたマス');});
+   updateHud();message.textContent='記憶を頼りに、1から順番にタップ！';startBtn.disabled=true;
+  }else message.textContent='数字の位置を覚えよう！ あと'+seconds+'秒';
+ },1000);
+}
+function choose(index){
+ if(phase!=='play')return;const cell=cells[index],value=values[index];if(cell.classList.contains('done'))return;
+ if(value===next){
+  cell.classList.remove('hidden');cell.classList.add('done');cell.textContent='';
+  const number=document.createElement('span');number.className='number';number.textContent=value;cell.appendChild(number);
+  const mark=document.createElement('span');mark.className='mark';mark.textContent='⭕️';cell.appendChild(mark);
+  cell.setAttribute('aria-label','正解 '+value);sound('correct');
+  score++;next++;updateHud();
+  if(next===total+1){phase='clear';message.textContent='全問正解！ クリア！ スコア '+total+' / '+total;startBtn.disabled=false;startBtn.textContent='もう一度';playFanfare();showCelebration();}
+  else message.textContent=value+'！ 正解。次は '+next+' を探そう。';
+ }else{
+  phase='over';cell.classList.remove('hidden');cell.classList.add('wrong');cell.textContent='';
+  const number=document.createElement('span');number.className='number';number.textContent=value;cell.appendChild(number);
+  const mark=document.createElement('span');mark.className='mark';mark.textContent='❌';cell.appendChild(mark);
+  cell.setAttribute('aria-label','不正解 '+value);sound('wrong');
+  updateHud();message.textContent='ゲームオーバー！ '+value+' を押してしまった。スコア：'+score+' / '+total;startBtn.disabled=false;startBtn.textContent='もう一度';
+  setTimeout(()=>{if(phase==='over'){const banner=document.createElement('div');banner.className='gameover-banner';banner.textContent='GAME OVER';board.appendChild(banner);}},1000);
+ }
+}
+function reset(){
+ clearTimer();phase='ready';next=1;score=0;seconds=10;values=Array.from({length:total},(_,i)=>i+1);
+ buildBoard(false);cells.forEach(c=>{c.textContent='';c.classList.add('hidden');});
+ updateHud();message.textContent='STARTを押すと数字が10秒間表示されるよ。';startBtn.disabled=false;startBtn.textContent='START';
+}
+document.querySelectorAll('.mode').forEach(btn=>btn.addEventListener('click',()=>{
+ if(phase==='memorize'||phase==='play')return;
+ gridSize=Number(btn.dataset.size);total=gridSize*gridSize;
+ document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('selected',b===btn));
+ reset();
+}));
+startBtn.addEventListener('click',()=>{if(phase==='ready')startGame();else if(phase==='over'||phase==='clear')reset();});
+gridSize=4;total=16;reset();
+</script>
+</body></html>
